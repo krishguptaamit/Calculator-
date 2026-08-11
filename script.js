@@ -2,16 +2,17 @@ const display = document.getElementById("display");
 
 let shouldReset = false;
 
-// Number, decimal aur operator handle karega
+
+// NUMBER + DECIMAL + OPERATOR
 function appendValue(value) {
 
-  // Agar operator click hua
-  if (["+", "-", "×", "÷", "*", "/"].includes(value)) {
+  // Operator
+  if (["+", "-", "*", "/"].includes(value)) {
     addOperator(value);
     return;
   }
 
-  // Result ke baad number click = new calculation
+  // Result ke baad number
   if (shouldReset) {
     display.value = "0";
     shouldReset = false;
@@ -19,14 +20,16 @@ function appendValue(value) {
 
   // Decimal
   if (value === ".") {
-    const currentNumber = display.value.split(/[+\-×÷*/]/).pop();
+
+    const parts = display.value.split(/[+\-*/]/);
+    const currentNumber = parts[parts.length - 1];
 
     if (currentNumber.includes(".")) {
       return;
     }
   }
 
-  // Starting 0 replace
+  // Starting zero replace
   if (display.value === "0") {
     display.value = value;
   } else {
@@ -35,61 +38,76 @@ function appendValue(value) {
 }
 
 
-// Operator handle
+// OPERATOR
 function addOperator(operator) {
 
-  // Error ke baad reset
   if (display.value === "Error") {
     display.value = "0";
+    shouldReset = false;
   }
 
-  // Result ke baad operator lagao
-  // Example: 45 + 10 = 55, phir + => 55+
   if (shouldReset) {
     shouldReset = false;
   }
 
   const lastChar = display.value.slice(-1);
 
-  // Agar last character already operator hai
-  if (["+", "-", "×", "÷", "*", "/"].includes(lastChar)) {
-    display.value = display.value.slice(0, -1) + operator;
+  // Agar last me operator hai
+  if (["+", "-", "*", "/"].includes(lastChar)) {
+
+    display.value =
+      display.value.slice(0, -1) + operator;
+
   } else {
+
     display.value += operator;
   }
 }
 
 
-// Percentage
+// PERCENTAGE
 function percentage() {
-  if (display.value === "Error") return;
 
-  try {
-    display.value = Number(display.value) / 100;
-    shouldReset = true;
-  } catch {
+  if (display.value === "Error") {
+    return;
+  }
+
+  const value = Number(display.value);
+
+  if (Number.isNaN(value)) {
     display.value = "Error";
     shouldReset = true;
+    return;
   }
+
+  display.value = value / 100;
+
+  shouldReset = true;
 }
 
 
-// All Clear
+// CLEAR
 function clearDisplay() {
+
   display.value = "0";
+
   shouldReset = false;
 }
 
 
-// Delete
+// DELETE
 function deleteLast() {
 
-  if (display.value === "Error" || shouldReset) {
+  if (
+    display.value === "Error" ||
+    shouldReset
+  ) {
     clearDisplay();
     return;
   }
 
-  display.value = display.value.slice(0, -1);
+  display.value =
+    display.value.slice(0, -1);
 
   if (display.value === "") {
     display.value = "0";
@@ -97,14 +115,12 @@ function deleteLast() {
 }
 
 
-// Calculate
+// CALCULATE
 function calculate() {
 
   try {
 
-    let expression = display.value
-      .replace(/×/g, "*")
-      .replace(/÷/g, "/");
+    let expression = display.value;
 
     // Last me operator ho to remove
     const lastChar = expression.slice(-1);
@@ -118,17 +134,26 @@ function calculate() {
       return;
     }
 
-    const result = eval(expression);
+    const result = Function(
+      `"use strict"; return (${expression})`
+    )();
 
     if (!Number.isFinite(result)) {
       throw new Error();
     }
 
-    display.value = result;
+    if (Number.isInteger(result)) {
+      display.value = result;
+    } else {
+      display.value = Number(result.toFixed(8));
+    }
+
     shouldReset = true;
 
-  } catch {
+  } catch (error) {
+
     display.value = "Error";
+
     shouldReset = true;
   }
 }
